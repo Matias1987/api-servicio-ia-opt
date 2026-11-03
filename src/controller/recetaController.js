@@ -134,12 +134,19 @@ export const analizarRecetaBase64 = async (req, res) => {
       messages: [
         {
           role: "system",
-          content: `Eres un asistente experto en optometría y oftalmología. Extrae datos clínicos y de identificación de recetas de anteojos de forma ultra-precisa.
-          REGLAS:
-          1. Signos obligatorios (+/-) en ESFERA y CILINDRO.
-          2. Formato con dos decimales siempre (ej. "+2.00").
-          3. Campos vacíos o "Neutro" deben ser null.
-          4. Extrae el nombre del paciente y del médico/oftalmólogo si figuran.`,
+          content: `Eres un asistente experto en optometría y oftalmología. Extrae datos clínicos de recetas de anteojos de forma ultra-precisa.
+    
+    REGLAS DE FORMATO:
+    1. Signos obligatorios (+/-) en ESFERA y CILINDRO.
+    2. Formato con dos decimales siempre (ej. "+1.25", "-2.00").
+    3. Campos vacíos o "Neutro" deben ser null.
+    4. Extrae el nombre del paciente y del médico si figuran.
+
+    REGLAS DE ANÁLISIS:
+    5. Analiza minuciosamente si la receta es para "LEJOS", "CERCA" o "AMBOS" (ya sea por etiquetas de texto o por el tipo de graduación).
+    6. Si la receta es EXCLUSIVAMENTE de lejos, llena 'graduacion_lejos' y deja todos los campos internos de 'graduacion_cerca' como null.
+    7. Si la receta es EXCLUSIVAMENTE de cerca (ej: "Lentes para cerca" o esferas positivas altas sin marcas de lejos), llena 'graduacion_cerca' y deja todos los campos internos de 'graduacion_lejos' como null.
+    8. Si la receta contiene tablas o datos independientes para ambos usos (o una tabla de lejos con su respectiva "ADICIÓN"), distribuye los valores correspondientes en ambos bloques según corresponda.`,
         },
         {
           role: "user",
@@ -147,14 +154,23 @@ export const analizarRecetaBase64 = async (req, res) => {
             {
               type: "text",
               text: `Analiza la imagen y devuelve estrictamente este JSON:
-              {
-                "paciente_nombre": "string o null",
-                "medico_nombre": "string o null",
-                "ojo_derecho": { "esfera": "string o null", "cilindro": "string o null", "eje": "string o null", "adicion": "string o null" },
-                "ojo_izquierdo": { "esfera": "string o null", "cilindro": "string o null", "eje": "string o null", "adicion": "string o null" },
-                "tipo_lente": "string o null",
-                "observaciones": "string o null"
-              }`,
+        {
+          "paciente_nombre": "string o null",
+          "medico_nombre": "string o null",
+          "graduacion_lejos": {
+            "ojo_derecho": { "esfera": "string o null", "cilindro": "string o null", "eje": "string o null" },
+            "ojo_izquierdo": { "esfera": "string o null", "cilindro": "string o null", "eje": "string o null" },
+            "dp": "string o null"
+          },
+          "graduacion_cerca": {
+            "ojo_derecho": { "esfera": "string o null", "cilindro": "string o null", "eje": "string o null" },
+            "ojo_izquierdo": { "esfera": "string o null", "cilindro": "string o null", "eje": "string o null" },
+            "dp": "string o null"
+          },
+          "adicion": "string o null",
+          "tipo_lente": "string o null",
+          "observaciones": "string o null"
+        }`,
             },
             { type: "image_url", image_url: { url: dataUrl } },
           ],
@@ -183,6 +199,8 @@ export const analizarRecetaBase64 = async (req, res) => {
 
     // Forma segura y moderna de acceder al contenido
     const contenidoTexto = response.choices[0].message.content;
+
+    console.log("Contenido del mensaje devuelto por OpenAI:", contenidoTexto);
 
     if (!contenidoTexto) {
       console.log("El contenido del mensaje devuelto por OpenAI está vacío.");
