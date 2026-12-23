@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import 'dotenv/config';
 import iaRoutes from './src/route/iaRoutes.js';
+import acreditaciones from './src/route/acreditaciones.js';
 
 const app = express();
 const port = process.env.PORT || 4000;
@@ -22,6 +23,7 @@ app.use(cors({
 }));*/
 app.use(cors({ origin: '*' }));
 
+app.use('/api/acreditaciones', acreditaciones);
 app.use(express.json());
 
 // Montamos las rutas bajo un prefijo global

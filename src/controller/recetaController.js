@@ -1,8 +1,4 @@
-import OpenAI from "openai";
-
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-});
+import openai from "../openai.js";
 
 export const analizarReceta = async (req, res) => {
   console.log("analizando receta...");
